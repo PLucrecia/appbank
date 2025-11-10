@@ -1,65 +1,85 @@
-import Image from "next/image";
+// app/page.tsx
+'use client'; 
+import { useState } from 'react'; 
+import TransactionForm from '@/components/transaction-form';  
+import TransactionTimeline from '@/components/transaction-timeline';  
+import ConnectionStatus from '@/components/connection-status';  
+import { useWebSocket } from '@/lib/use-websocket'; 
 
-export default function Home() {
+
+const DEFAULT_USER_ID = 'user-123'; 
+
+export default function Home() { 
+  const [currentTxnId, setCurrentTxnId] = useState<string | undefined>(undefined);
+  const [currentUserId, setCurrentUserId] = useState(DEFAULT_USER_ID);
+
+  const { isConnected, timelineEvents, clearTimeline } = useWebSocket(currentUserId, currentTxnId);
+
+  const handleTransactionInitiated = (transactionId: string) => { 
+    setCurrentTxnId(transactionId);
+  };
+
+  const handleClear = () => {
+    setCurrentTxnId(undefined);
+    clearTimeline();
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="flex min-h-screen flex-col p-8 md:p-12 bg-gray-900 text-white">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-white">
+            Banking Events System
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+          <p className="text-gray-400 text-sm">Real-time transaction processing with Kafka</p>
+        </div>
+        <ConnectionStatus isConnected={isConnected} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="bg-gray-800 p-6 rounded-lg shadow-xl">
+          <h2 className="text-xl font-semibold mb-1 text-white">New Transaction</h2>
+          <p className="text-gray-400 mb-4">Initiate a new banking transaction</p>
+
+          <TransactionForm
+            userId={currentUserId}
+            onTransactionInitiated={handleTransactionInitiated}
+            onUserIdChange={(id) => { setCurrentUserId(id); setCurrentTxnId(undefined); }}
+          />
+
+          <div className="flex justify-between items-center mt-6">
+            <button
+              onClick={() => setCurrentTxnId(undefined)}
+              className="flex items-center space-x-2 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition"
+              aria-label="View All Events"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              <span>View All Events</span>
+            </button>
+
+            <button
+              onClick={handleClear}
+              className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+              aria-label="Clear"
             >
-              Learning
-            </a>{" "}
-            center.
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-9H4a1 1 0 00-1 1v2a1 1 0 001 1h16a1 1 0 001-1v-2a1 1 0 00-1-1zm-1-4v4" />
+              </svg>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-gray-800 p-6 rounded-lg shadow-xl">
+          <h2 className="text-xl font-semibold mb-1 text-white">Transaction Timeline</h2>
+          <p className="text-gray-400 mb-4">
+            {currentTxnId ? `Showing events for Transaction ID: ${currentTxnId.substring(0, 8)}...` : 'Real-time event stream'}
           </p>
+          <TransactionTimeline events={timelineEvents} transactionId={currentTxnId} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
